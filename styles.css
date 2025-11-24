@@ -1,0 +1,128 @@
+/* ======================================= */
+/* 1. Estilos Base y Contenedores */
+/* ======================================= */
+
+.weather-container {
+    /* Usa la fuente Inter importada en el HTML */
+    font-family: 'Inter', sans-serif;
+    /* CAMBIO: width: 100% y margen para mejor responsividad en móviles */
+    width: 100%; 
+    max-width: 400px;
+    margin: 0 15px; 
+}
+
+/* El contenedor de resultados que cambia de color y se muestra/oculta */
+#weather-result {
+    transition: all 0.5s ease; /* Transición suave para el cambio de fondo y sombra */
+    /* Eliminamos !important y mantenemos las reglas de estilo fuerte */
+    border-top: none; 
+    padding: 25px;
+    border-radius: 15px;
+    color: white; /* Color de texto blanco por defecto en los temas */
+}
+
+/* ======================================= */
+/* 2. Tipografía y Detalles */
+/* ======================================= */
+
+.city-name {
+    font-weight: 300; 
+    letter-spacing: 1px;
+    margin-bottom: 5px; /* Ajuste manual sin !important */
+}
+
+.temperature {
+    margin: 10px 0 20px 0; /* Ajuste manual sin !important */
+}
+
+/* Estilo para el número de temperatura */
+.temp-main {
+    /* Esto se llenará dinámicamente con un degradado en cada clase de clima */
+}
+
+.weather-details {
+    margin-top: 20px; 
+    padding-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.3); /* Línea divisoria sutil */
+}
+
+.detail-item .description {
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0.8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Estilo para el icono principal */
+#weather-icon-display {
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* ======================================= */
+/* 3. COLORES por Estado: DINÁMICO */
+/* ======================================= */
+
+/* --- SUNNY (Día despejado/Soleado) --- */
+#weather-result.sunny {
+    background: linear-gradient(135deg, #FF9800 0%, #FF5722 100%); /* Naranja cálido */
+    box-shadow: 0 15px 30px rgba(255, 152, 0, 0.4);
+}
+#weather-result.sunny #weather-icon-display {
+    color: #FFC107; /* Amarillo brillante */
+}
+#weather-result.sunny .temp-main {
+    /* CUIDADO DE CONTRASTE: Usamos degradado de texto */
+    background: linear-gradient(45deg, #FFFDE7, #FFF59D); 
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+
+/* --- CLOUDY (Nublado/Mayormente Despejado) --- */
+#weather-result.cloudy {
+    background: linear-gradient(135deg, #78909C 0%, #455A64 100%); /* Gris azulado frío */
+    box-shadow: 0 15px 30px rgba(69, 90, 100, 0.4);
+}
+#weather-result.cloudy #weather-icon-display {
+    color: #CFD8DC; /* Gris claro */
+}
+
+
+/* --- RAINY (Lluvia/Llovizna) --- */
+#weather-result.rainy {
+    background: linear-gradient(135deg, #4DD0E1 0%, #0097A7 100%); /* Azul turquesa intenso */
+    box-shadow: 0 15px 30px rgba(0, 151, 167, 0.4);
+}
+#weather-result.rainy #weather-icon-display {
+    color: #E0F7FA; /* Azul muy claro/casi blanco */
+}
+
+
+/* --- STORM (Tormenta/Rayos) --- */
+#weather-result.storm {
+    background: linear-gradient(135deg, #37474F 0%, #263238 100%); /* Gris oscuro/Negro */
+    box-shadow: 0 15px 30px rgba(38, 50, 56, 0.5);
+}
+#weather-result.storm #weather-icon-display {
+    color: #FFEB3B; /* Amarillo de rayo */
+}
+
+
+/* --- SNOW (Nieve) --- */
+#weather-result.snow {
+    background: linear-gradient(135deg, #B0BEC5 0%, #78909C 100%); /* Tonos de gris y blanco */
+    box-shadow: 0 15px 30px rgba(120, 144, 156, 0.4);
+}
+#weather-result.snow #weather-icon-display {
+    color: #ECEFF1; /* Blanco hielo */
+}
+
+/* --- FOG (Niebla) --- */
+#weather-result.fog {
+    background: linear-gradient(135deg, #BDBDBD 0%, #9E9E9E 100%); /* Gris tenue */
+    box-shadow: 0 15px 30px rgba(158, 158, 158, 0.4);
+}
+#weather-result.fog #weather-icon-display {
+    color: #F5F5F5; /* Blanco niebla */
+}
