@@ -1,132 +1,145 @@
 // ===========================================
-// 1. Configuración Inicial y Eventos
+// 1. DOM REFERENCES
+// ===========================================
+const DOM = {
+    lat: document.getElementById("latitude-input"),
+    lon: document.getElementById("longitude-input"),
+    btn: document.getElementById("fetch-btn"),
+    result: document.getElementById("weather-result"),
+    temp: document.getElementById("temp-display"),
+    wind: document.getElementById("wind-display"),
+    time: document.getElementById("time-display"),
+    icon: document.getElementById("weather-icon-display")
+};
+
+const WEATHER_CLASSES = ['sunny', 'cloudy', 'fog', 'rainy', 'snow', 'storm'];
+
+// ===========================================
+// 2. INIT
 // ===========================================
 document.addEventListener('DOMContentLoaded', () => {
-    // Intentar obtener ubicación al cargar
     initGeolocation();
-
-    // Configurar el botón (quitamos el onclick del HTML)
-    const btn = document.getElementById('fetch-btn');
-    if (btn) {
-        btn.addEventListener('click', handleFetchClick);
-    }
+    DOM.btn.addEventListener('click', fetchWeather);
 });
 
 // ===========================================
-// 2. Lógica de Geolocalización
+// 3. GEOLOCATION
 // ===========================================
 function initGeolocation() {
-    const latInput = document.getElementById("latitude-input");
-    const lonInput = document.getElementById("longitude-input");
+    if (!navigator.geolocation) return;
 
-    // Verificamos si el navegador soporta geolocalización
-    if ("geolocation" in navigator) {
-        // Pedimos la posición (esto mostrará el popup del navegador)
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                // Éxito: Llenamos los inputs
-                latInput.value = position.coords.latitude.toFixed(4);
-                lonInput.value = position.coords.longitude.toFixed(4);
-            },
-            (error) => {
-                // Error o rechazo: Dejamos los valores por defecto
-                console.warn("No se pudo obtener la ubicación:", error.message);
-            }
-        );
-    }
+    navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+            DOM.lat.value = coords.latitude.toFixed(4);
+            DOM.lon.value = coords.longitude.toFixed(4);
+        },
+        () => console.warn("Geolocalización no disponible")
+    );
 }
 
 // ===========================================
-// 3. Mapeo de Código WMO a Clase CSS
+// 4. WEATHER HELPERS
 // ===========================================
-function getWeatherClass(wmoCode) {
-    if (wmoCode === 0) return 'sunny';
-    if (wmoCode >= 1 && wmoCode <= 3) return 'cloudy';
-    if (wmoCode === 45 || wmoCode === 48) return 'fog';
-    if ((wmoCode >= 51 && wmoCode <= 55) || (wmoCode >= 61 && wmoCode <= 65) || (wmoCode >= 80 && wmoCode <= 82)) return 'rainy';
-    if ((wmoCode >= 71 && wmoCode <= 75) || (wmoCode >= 85 && wmoCode <= 86)) return 'snow';
-    if (wmoCode === 95 || wmoCode === 96 || wmoCode === 99) return 'storm';
+function getWeatherClass(code) {
+    if (code === 0) return 'sunny';
+    if (code <= 3) return 'cloudy';
+    if (code === 45 || code === 48) return 'fog';
+    if ([51,53,55,61,63,65,80,81,82].includes(code)) return 'rainy';
+    if ([71,73,75,85,86].includes(code)) return 'snow';
+    if ([95,96,99].includes(code)) return 'storm';
     return 'sunny';
 }
 
-// ===========================================
-// 4. Mapeo de Código WMO a Icono de Bootstrap
-// ===========================================
-function getWeatherIcon(wmoCode) {
-    switch (wmoCode) {
-        case 0: return 'bi-sun-fill';
-        case 1: case 2: return 'bi-cloud-sun-fill';
-        case 3: return 'bi-cloud-fill';
-        case 45: case 48: return 'bi-cloud-fog2-fill';
-        case 51: case 53: case 55: return 'bi-cloud-drizzle-fill';
-        case 61: case 63: case 65: case 80: case 81: case 82: return 'bi-cloud-rain-fill';
-        case 71: case 73: case 75: case 85: case 86: return 'bi-cloud-snow-fill';
-        case 95: case 96: case 99: return 'bi-cloud-lightning-rain-fill';
-        default: return 'bi-question-circle-fill';
-    }
+function getWeatherIcon(code) {
+    const map = {
+        sunny: 'bi-sun-fill',
+        cloudy: 'bi-cloud-sun-fill',
+        fog: 'bi-cloud-fog2-fill',
+        rainy: 'bi-cloud-rain-fill',
+        snow: 'bi-cloud-snow-fill',
+        storm: 'bi-cloud-lightning-rain-fill'
+    };
+    return map[getWeatherClass(code)];
 }
 
 // ===========================================
-// 5. Lógica Principal (Fetch + UI)
+// 5. VALIDATION
 // ===========================================
-async function handleFetchClick() {
-    const latInput = document.getElementById("latitude-input");
-    const lonInput = document.getElementById("longitude-input");
-    const btn = document.getElementById("fetch-btn");
-    const weatherResultDiv = document.getElementById("weather-result");
+function isValidCoords(lat, lon) {
+    return (
+        lat >= -90 && lat <= 90 &&
+        lon >= -180 && lon <= 180
+    );
+}
 
-    // --- VALIDACIÓN ---
-    if (!latInput.value || !lonInput.value) {
-        alert("Por favor, ingresa coordenadas válidas.");
+// ===========================================
+// 6. UI HELPERS
+// ===========================================
+function setLoading(state) {
+    DOM.btn.disabled = state;
+    DOM.btn.innerHTML = state
+        ? '<span class="spinner-border spinner-border-sm me-2"></span>Loading...'
+        : '<i class="bi bi-cloud-arrow-down-fill me-2"></i> Get Weather';
+}
+
+function showResult() {
+    DOM.result.classList.remove('d-none');
+    DOM.result.classList.add('d-block');
+}
+
+function hideResult() {
+    DOM.result.classList.add('d-none');
+}
+
+function updateWeatherUI(data) {
+    const weatherClass = getWeatherClass(data.weathercode);
+
+    DOM.result.classList.remove(...WEATHER_CLASSES);
+    DOM.result.classList.add(weatherClass);
+
+    DOM.icon.className = `bi ${getWeatherIcon(data.weathercode)}`;
+    DOM.temp.textContent = `${Math.round(data.temperature)}°C`;
+    DOM.wind.textContent = data.windspeed;
+
+    const date = new Date(data.time);
+    DOM.time.textContent = date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    showResult();
+}
+
+// ===========================================
+// 7. MAIN FETCH
+// ===========================================
+async function fetchWeather() {
+    const lat = parseFloat(DOM.lat.value);
+    const lon = parseFloat(DOM.lon.value);
+
+    if (!isValidCoords(lat, lon)) {
+        hideResult();
+        alert("Coordenadas inválidas. Revisa los valores.");
         return;
     }
 
-    // --- BLOQUEO DEL BOTÓN (Estado de Carga) ---
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Cargando...';
+    setLoading(true);
 
     try {
-        // Fetch Data
-        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latInput.value}&longitude=${lonInput.value}&current_weather=true`);
-        
-        if (!response.ok) throw new Error("Error en la conexión o datos inválidos.");
-        
-        const data = await response.json();
-        const current = data.current_weather;
+        const res = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`
+        );
 
-        // Referencias DOM
-        const tempDisplay = document.getElementById("temp-display");
-        const windDisplay = document.getElementById("wind-display");
-        const timeDisplay = document.getElementById("time-display");
-        const iconDisplay = document.getElementById("weather-icon-display");
-        const cityDisplay = document.getElementById("city-name-display");
+        if (!res.ok) throw new Error("API Error");
 
-        // Actualizar UI
-        const weatherClass = getWeatherClass(current.weathercode);
-        
-        // Limpiar clases anteriores de forma segura
-        const possibleClasses = ['sunny', 'cloudy', 'fog', 'rainy', 'snow', 'storm', 'd-none'];
-        weatherResultDiv.classList.remove(...possibleClasses);
-        weatherResultDiv.classList.add(weatherClass, 'd-block');
+        const { current_weather } = await res.json();
+        updateWeatherUI(current_weather);
 
-        // Actualizar datos
-        iconDisplay.className = `bi ${getWeatherIcon(current.weathercode)} display-1`;
-        tempDisplay.textContent = `${Math.round(current.temperature)}°C`;
-        windDisplay.textContent = current.windspeed;
-        
-        const date = new Date(current.time);
-        timeDisplay.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        
-
-    } catch (error) {
-        console.error("Error al obtener datos:", error);
-        alert("Hubo un error al obtener el clima. Intenta de nuevo.");
-        weatherResultDiv.classList.remove('d-block');
-        weatherResultDiv.classList.add('d-none');
+    } catch (err) {
+        console.error(err);
+        hideResult();
+        alert("No se pudo obtener el clima 😥");
     } finally {
-        // --- DESBLOQUEO DEL BOTÓN ---
-        btn.disabled = false;
-        btn.innerHTML = originalText;
+        setLoading(false);
     }
 }
